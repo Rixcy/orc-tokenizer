@@ -10,6 +10,12 @@ describe("model presets", () => {
       "r50k_base",
     ]);
   });
+
+  it("describes which models use each encoding", () => {
+    for (const preset of MODEL_PRESETS) {
+      expect(preset.note.trim().length).toBeGreaterThan(0);
+    }
+  });
 });
 
 describe("exact local encoding", () => {

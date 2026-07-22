@@ -7,10 +7,26 @@ export const MODEL_PRESETS: ReadonlyArray<{
   id: PresetId;
   label: string;
   encoding: EncodingName;
+  note: string;
 }> = [
-  { id: "o200k", label: "GPT-5 / 4o", encoding: "o200k_base" },
-  { id: "cl100k", label: "GPT-4 / 3.5", encoding: "cl100k_base" },
-  { id: "r50k", label: "GPT-2", encoding: "r50k_base" },
+  {
+    id: "o200k",
+    label: "GPT-5 / 4o",
+    encoding: "o200k_base",
+    note: "GPT-5, GPT-4.1, GPT-4o and the o-series reasoning models. ~200k vocabulary — the fewest tokens for most text.",
+  },
+  {
+    id: "cl100k",
+    label: "GPT-4 / 3.5",
+    encoding: "cl100k_base",
+    note: "GPT-4, GPT-4 Turbo, GPT-3.5 Turbo and the text-embedding models. ~100k vocabulary.",
+  },
+  {
+    id: "r50k",
+    label: "GPT-2",
+    encoding: "r50k_base",
+    note: "GPT-2 and the original GPT-3 models. ~50k vocabulary — splits words and non-English text far more.",
+  },
 ];
 
 interface EncoderData {
