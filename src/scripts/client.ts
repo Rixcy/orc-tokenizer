@@ -60,7 +60,7 @@ function renderTokens() {
     value.textContent = token.display;
     const bytes = document.createElement("span");
     bytes.className = "token-bytes";
-    bytes.textContent = `${formatter.format(byteCount)} B`;
+    bytes.textContent = `${formatter.format(byteCount)}B`;
     button.append(value, bytes);
     button.addEventListener("click", () => {
       list.querySelectorAll("button[aria-pressed]").forEach((node) => node.setAttribute("aria-pressed", "false"));
