@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 220" width="620" height="220" role="img" aria-labelledby="title desc">
+  <title id="title">Orc Tokenizer</title>
+  <desc id="desc">The green Orc mascot beside the Orc Tokenizer wordmark and a row of colorful text tokens.</desc>
+  <defs>
+    <linearGradient id="skin" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#6fae4f"/>
+      <stop offset="1" stop-color="#4f8a36"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Original Orc emblem geometry, adapted from assets/orc-logo.svg. -->
+  <g transform="translate(108 110)">
+    <path d="M-52 -14 L-78 -34 L-58 2 Z" fill="#4f8a36"/>
+    <path d="M52 -14 L78 -34 L58 2 Z" fill="#4f8a36"/>
+    <path d="M-54 -18 C-54 -52 -30 -64 0 -64 C30 -64 54 -52 54 -18 C54 10 40 30 26 40 C14 49 10 52 0 52 C-10 52 -14 49 -26 40 C-40 30 -54 10 -54 -18 Z" fill="url(#skin)" stroke="#2f5a1f" stroke-width="4"/>
+    <path d="M-40 -24 L-8 -14 L-8 -4 L-42 -12 Z" fill="#2f5a1f"/>
+    <path d="M40 -24 L8 -14 L8 -4 L42 -12 Z" fill="#2f5a1f"/>
+    <circle cx="-24" cy="0" r="6.5" fill="#fff"/>
+    <circle cx="24" cy="0" r="6.5" fill="#fff"/>
+    <circle cx="-23" cy="1" r="3" fill="#1c1c1c"/>
+    <circle cx="25" cy="1" r="3" fill="#1c1c1c"/>
+    <path d="M0 8 L-9 24 L9 24 Z" fill="#2f5a1f"/>
+    <path d="M-16 36 Q0 44 16 36" fill="none" stroke="#2f5a1f" stroke-width="4" stroke-linecap="round"/>
+    <path d="M-16 40 L-22 14 L-9 36 Z" fill="#f4f1e8" stroke="#2f5a1f" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="M16 40 L22 14 L9 36 Z" fill="#f4f1e8" stroke="#2f5a1f" stroke-width="2.5" stroke-linejoin="round"/>
+  </g>
+
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
+    <text x="205" y="105" font-size="58" font-weight="700">
+      <tspan fill="#6fae4f">/</tspan><tspan fill="#2f5a1f">orc</tspan>
+    </text>
+    <text x="207" y="139" fill="#445044" font-size="25" font-weight="650" letter-spacing="3">TOKENIZER</text>
+
+    <!-- A prompt broken into the same kind of visible pieces shown by the app. -->
+    <g transform="translate(207 158)" font-size="13" font-weight="700">
+      <rect width="55" height="30" rx="7" fill="#dcefd2" stroke="#6fae4f"/>
+      <text x="27.5" y="20" fill="#2f5a1f" text-anchor="middle">Your</text>
+      <g transform="translate(61)">
+        <rect width="77" height="30" rx="7" fill="#d7e9f7" stroke="#5790b5"/>
+        <text x="38.5" y="20" fill="#285a78" text-anchor="middle">·prompt</text>
+      </g>
+      <g transform="translate(144)">
+        <rect width="45" height="30" rx="7" fill="#f4dfc4" stroke="#c98739"/>
+        <text x="22.5" y="20" fill="#7a481c" text-anchor="middle">·is</text>
+      </g>
+      <g transform="translate(195)">
+        <rect width="70" height="30" rx="7" fill="#eadcf2" stroke="#9567aa"/>
+        <text x="35" y="20" fill="#623875" text-anchor="middle">·tokens</text>
+      </g>
+    </g>
+  </g>
+</svg>
