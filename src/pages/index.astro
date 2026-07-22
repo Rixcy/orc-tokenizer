@@ -126,7 +126,7 @@ const sample = `You are an expert editor. Rewrite this launch note so it is clea
         <p class="section-number">How to Read This</p>
         <h2 id="explainer-title">Tokens Are Pieces, Not Words.</h2>
         <div class="explainer-grid">
-          <p>Each band is 1 token. Spaces and line breaks appear as <code>·</code> and <code>↵</code>; byte fragments appear as <code>\xNN</code>. Color helps separate neighbors, while every band also carries text and its numeric ID.</p>
+          <p>Each band is 1 token. Spaces and line breaks appear as <code>·</code> and <code>↵</code>; byte fragments appear as <code>\xNN</code>. Color helps separate neighbors, while every band also carries its text and UTF-8 byte count. Select a band for its token ID.</p>
           <p>This is the exact local encoding of the raw text only—not a billable request total. Messages, tools, images, system framing, and reasoning can add more tokens.</p>
           <p>Claude and Gemini are intentionally absent because their exact production tokenizers are not available here for trustworthy local visualization. Orc does not present cross-provider guesses as facts.</p>
         </div>

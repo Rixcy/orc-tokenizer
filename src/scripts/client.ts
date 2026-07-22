@@ -53,14 +53,15 @@ function renderTokens() {
     button.type = "button";
     button.className = `token token-${token.color}`;
     button.setAttribute("aria-pressed", String(token.index === selectedTokenIndex));
-    button.setAttribute("aria-label", `Token ${token.index + 1}: ${token.display}, ID ${token.id}`);
+    const byteCount = token.bytes.length;
+    button.setAttribute("aria-label", `Token ${token.index + 1}: ${token.display}, ${formatter.format(byteCount)} ${byteCount === 1 ? "byte" : "bytes"}`);
     const value = document.createElement("span");
     value.className = "token-value";
     value.textContent = token.display;
-    const id = document.createElement("span");
-    id.className = "token-id";
-    id.textContent = formatter.format(token.id);
-    button.append(value, id);
+    const bytes = document.createElement("span");
+    bytes.className = "token-bytes";
+    bytes.textContent = `${formatter.format(byteCount)} B`;
+    button.append(value, bytes);
     button.addEventListener("click", () => {
       list.querySelectorAll("button[aria-pressed]").forEach((node) => node.setAttribute("aria-pressed", "false"));
       button.setAttribute("aria-pressed", "true");
