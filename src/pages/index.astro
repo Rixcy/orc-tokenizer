@@ -63,6 +63,7 @@ const sample = `You are an expert editor. Rewrite this launch note so it is clea
 
         <fieldset class="model-picker">
           <legend><span class="section-number">02 / Model</span><span>Choose a tokenizer</span></legend>
+          <p class="field-help picker-help">Every model family ships its own vocabulary, so the same prompt splits differently — and costs a different number of tokens — depending on which one encodes it.</p>
           <div class="model-options">
             {MODEL_PRESETS.map((preset, index) => (
               <label class="model-option">
@@ -70,6 +71,7 @@ const sample = `You are an expert editor. Rewrite this launch note so it is clea
                 <span class="model-copy">
                   <strong>{preset.label}</strong>
                   <small translate="no">{preset.encoding}</small>
+                  <span class="model-note">{preset.note}</span>
                 </span>
               </label>
             ))}
