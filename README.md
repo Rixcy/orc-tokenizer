@@ -12,7 +12,8 @@ leaves the browser.
 ## What it shows
 
 - Exact token boundaries, with spaces, tabs, and line breaks made visible.
-- Token IDs and hexadecimal bytes for each selected token.
+- UTF-8 byte counts on every token band, plus token IDs and hexadecimal bytes for
+  each selected token.
 - Token, character, and UTF-8 byte counts, plus characters per token.
 - Side-by-side-friendly presets for modern, previous-generation, and legacy
   GPT tokenizers.
