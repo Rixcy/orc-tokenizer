@@ -42,6 +42,8 @@ function renderDetail(token?: DisplayToken) {
   setText("#detail-text", token.display);
   setText("#detail-index", formatter.format(token.index + 1));
   setText("#detail-id", formatter.format(token.id));
+  const byteCount = token.bytes.length;
+  setText("#detail-byte-count", `${formatter.format(byteCount)} ${byteCount === 1 ? "byte" : "bytes"}`);
   setText("#detail-bytes", byteHex(token.bytes) || "empty");
 }
 
