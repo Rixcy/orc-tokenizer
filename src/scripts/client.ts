@@ -23,6 +23,16 @@ function setText(selector: string, value: string) {
   $(selector).textContent = value;
 }
 
+function resizePrompt() {
+  prompt.style.height = "auto";
+  const styles = getComputedStyle(prompt);
+  const maxHeight = Number.parseFloat(styles.maxHeight);
+  const borderHeight = Number.parseFloat(styles.borderTopWidth) + Number.parseFloat(styles.borderBottomWidth);
+  const contentHeight = prompt.scrollHeight + borderHeight;
+  prompt.style.height = `${Math.min(contentHeight, maxHeight)}px`;
+  prompt.style.overflowY = contentHeight > maxHeight ? "auto" : "hidden";
+}
+
 function renderDetail(token?: DisplayToken) {
   const placeholder = $(".detail-placeholder") as HTMLElement;
   const content = $(".detail-content") as HTMLElement;
@@ -109,9 +119,11 @@ async function update(announce = false) {
 }
 
 prompt.addEventListener("input", () => {
+  resizePrompt();
   window.clearTimeout(timer);
   timer = window.setTimeout(() => void update(false), 160);
 });
+window.addEventListener("resize", resizePrompt);
 
 document.querySelectorAll<HTMLInputElement>('input[name="model"]').forEach((input) => {
   input.addEventListener("change", () => {
@@ -122,6 +134,7 @@ document.querySelectorAll<HTMLInputElement>('input[name="model"]').forEach((inpu
 
 $("#sample-btn").addEventListener("click", () => {
   prompt.value = sample;
+  resizePrompt();
   prompt.focus();
   void update(true);
 });
@@ -164,4 +177,5 @@ showMore.addEventListener("click", () => {
   render();
 }
 
+resizePrompt();
 void update(false);
