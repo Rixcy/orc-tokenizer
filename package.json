@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@dqbd/tiktoken": "^1.0.22",
+    "@orc-tools/orc-design-system": "2.0.1",
     "astro": "^7.1.3"
   },
   "devDependencies": {
