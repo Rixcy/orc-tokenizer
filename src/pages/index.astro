@@ -1,5 +1,6 @@
 ---
 import "../styles/global.css";
+import tokens from "@orc-tools/orc-design-system/tokens.json";
 import { MODEL_PRESETS } from "../lib/tokenizer";
 
 const sample = `You are an expert editor. Rewrite this launch note so it is clear, warm, and under 80 words:\n\n“Today we're shipping something new ✨”`;
@@ -10,16 +11,16 @@ const sample = `You are an expert editor. Rewrite this launch note so it is clea
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#e1e2e7" />
+    <meta name="theme-color" content={tokens.day.bg} />
     <meta name="description" content="See exactly how GPT tokenizers split prompt text, locally in your browser." />
     <title>Orc Tokenizer — See How Prompts Become Tokens</title>
-    <script is:inline>
+    <script is:inline define:vars={{ dayBackground: tokens.day.bg, nightBackground: tokens.night.bg }}>
       (() => {
         let savedTheme = null;
         try { savedTheme = localStorage.getItem("orcTheme"); } catch {}
         if (savedTheme === "light" || savedTheme === "dark") document.documentElement.dataset.theme = savedTheme;
         const dark = savedTheme === "dark" || (savedTheme !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
-        document.querySelector('meta[name="theme-color"]').content = dark ? "#1a1b26" : "#e1e2e7";
+        document.querySelector('meta[name="theme-color"]').content = dark ? nightBackground : dayBackground;
       })();
     </script>
     <link rel="icon" type="image/svg+xml" href="/orc.svg" />
@@ -28,18 +29,13 @@ const sample = `You are an expert editor. Rewrite this launch note so it is clea
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to Tokenizer</a>
-    <header class="site-header">
-      <a class="brand" href="/" aria-label="Orc Tokenizer home" translate="no">
-        <img class="brand-mark" src="/orc.svg" width="24" height="24" alt="" />
-        <span><span class="brand-slash">/</span>orc tokenizer</span>
+    <orc-navbar>
+      <a class="navbar-brand" slot="brand" href="/" aria-label="Orc Tokenizer home" translate="no">
+        <orc-logomark product="Tokenizer" size="sm"></orc-logomark>
       </a>
-      <span class="privacy-pill"><span aria-hidden="true">●</span> Runs locally</span>
-      <button id="theme-btn" type="button" aria-label="Theme: system — switch to light" title="Theme: system — switch to light">
-        <svg id="theme-monitor" width="18" height="18" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M208,42H48A22,22,0,0,0,26,64V176a22,22,0,0,0,22,22H208a22,22,0,0,0,22-22V64A22,22,0,0,0,208,42Zm10,134a10,10,0,0,1-10,10H48a10,10,0,0,1-10-10V64A10,10,0,0,1,48,54H208a10,10,0,0,1,10,10Zm-52,48a6,6,0,0,1-6,6H96a6,6,0,0,1,0-12h64A6,6,0,0,1,166,224Z"></path></svg>
-        <svg id="theme-moon" data-hidden width="18" height="18" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M232.13,143.64a6,6,0,0,0-6-1.49A90.07,90.07,0,0,1,113.86,29.85a6,6,0,0,0-7.49-7.48A102.88,102.88,0,0,0,54.48,58.68,102,102,0,0,0,197.32,201.52a102.88,102.88,0,0,0,36.31-51.89A6,6,0,0,0,232.13,143.64Z"></path></svg>
-        <svg id="theme-sun" data-hidden width="18" height="18" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M122,40V16a6,6,0,0,1,12,0V40a6,6,0,0,1-12,0Zm68,88a62,62,0,1,1-62-62A62.07,62.07,0,0,1,190,128Zm-12,0a50,50,0,1,0-50,50A50.06,50.06,0,0,0,178,128ZM46,128a6,6,0,0,0-6-6H16a6,6,0,0,0,0,12H40A6,6,0,0,0,46,128Zm176,0a6,6,0,0,0-6-6H192a6,6,0,0,0,0,12h24A6,6,0,0,0,222,128Z"></path></svg>
-      </button>
-    </header>
+      <orc-chip slot="actions" variant="green" dot>Runs locally</orc-chip>
+      <orc-theme-toggle slot="actions" label="Theme"></orc-theme-toggle>
+    </orc-navbar>
 
     <main id="main">
       <section class="hero" aria-labelledby="page-title">

@@ -1,5 +1,17 @@
+import { createThemeController } from "@orc-tools/orc-design-system/controller";
+import { defineOrcElements } from "@orc-tools/orc-design-system/define";
+import tokens from "@orc-tools/orc-design-system/tokens.json";
 import { MODEL_PRESETS, tokenizePrompt, type PresetId } from "../lib/tokenizer";
 import { byteHex, promptMetrics, shapeTokenResult, type DisplayToken } from "../lib/view-data";
+
+defineOrcElements();
+createThemeController({
+  document,
+  themeColor: {
+    light: tokens.day.bg,
+    dark: tokens.night.bg,
+  },
+});
 
 const $ = <T extends Element>(selector: string) => document.querySelector<T>(selector)!;
 const prompt = $("#prompt") as HTMLTextAreaElement;
@@ -147,38 +159,6 @@ showMore.addEventListener("click", () => {
   renderTokens();
   status.textContent = `Showing ${formatter.format(Math.min(tokenLimit, allTokens.length))} of ${formatter.format(allTokens.length)} tokens`;
 });
-
-{
-  const modes = ["system", "light", "dark"] as const;
-  const root = document.documentElement;
-  const button = $("#theme-btn") as HTMLButtonElement;
-  const themeMeta = $('meta[name="theme-color"]') as HTMLMetaElement;
-  let mode = (root.dataset.theme || "system") as (typeof modes)[number];
-  const nextMode = () => modes[(modes.indexOf(mode) + 1) % modes.length];
-  const effectiveDark = () => mode === "dark" || (mode === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
-  const render = () => {
-    $("#theme-monitor").removeAttribute("data-hidden");
-    $("#theme-sun").removeAttribute("data-hidden");
-    $("#theme-moon").removeAttribute("data-hidden");
-    $("#theme-monitor").toggleAttribute("hidden", mode !== "system");
-    $("#theme-sun").toggleAttribute("hidden", mode !== "light");
-    $("#theme-moon").toggleAttribute("hidden", mode !== "dark");
-    const label = `Theme: ${mode} — switch to ${nextMode()}`;
-    button.setAttribute("aria-label", label);
-    button.title = label;
-    themeMeta.content = effectiveDark() ? "#1a1b26" : "#e1e2e7";
-  };
-  button.addEventListener("click", () => {
-    mode = nextMode();
-    if (mode === "system") delete root.dataset.theme;
-    else root.dataset.theme = mode;
-    try { localStorage.setItem("orcTheme", mode); } catch {}
-    render();
-    status.textContent = `Theme: ${mode}`;
-  });
-  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", render);
-  render();
-}
 
 resizePrompt();
 void update(false);
