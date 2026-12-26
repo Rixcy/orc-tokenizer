@@ -3,7 +3,7 @@ import "../styles/global.css";
 import Icon from "../components/Icon.astro";
 import { MODEL_PRESETS } from "../lib/tokenizer";
 
-const sample = "A tiny village by the sea, one token at a time.";
+const sample = "A tiny village grows by the sea, token by token.";
 const worlds = { cove: "Cove", mesa: "Mesa", circuit: "Circuit" };
 ---
 
@@ -91,7 +91,7 @@ const worlds = { cove: "Cove", mesa: "Mesa", circuit: "Circuit" };
         <aside id="inspector" aria-label="Token details" hidden>
           <div class="hint">
             <Icon name="pointer" size={21} />
-            <p>Select a token or an island to see its ID and UTF-8 bytes.</p>
+            <p>Choose a token or its island to inspect the token ID and bytes.</p>
           </div>
           <div id="detail" hidden>
             <div class="row">

@@ -1,0 +1,76 @@
+diff --git a/src/town.js b/src/town.js
+index 8c933cd244e2b131d16e066d1e78707021f1253e..e14b87f5fc4a94d21b6f5720bbcedeb8e82651e2 100644
+--- a/src/town.js
++++ b/src/town.js
+@@ -23,6 +23,8 @@ import { cove } from './worlds/cove.js';
+ 
+ /**
+  * @typedef {object} TownOptions
++ * @property {number} [padding] space in pixels for controls above and below the town
++ * @property {boolean} [instant] apply snapshots without queuing construction scenes
+  * @property {World} [world] what the town looks like; `cove` when you leave it out
+  * @property {'day' | 'night' | 'auto' | 'clock'} [mode] 'auto' follows the system's light or dark setting, 'clock' the time of day
+  * @property {'3d' | '2d'} [view] '2d' shows the town as a flat map, seen from straight above; '3d' when you leave it out
+@@ -185,7 +187,7 @@ export class Town {
+     if (!messages.length) return;
+     // The first look at a town shows it as it is. Only what happens after that is worth a scene.
+     const whole = messages.some(({ type }) => type === 'all');
+-    const settled = this.#still || !this.#seen || performance.now() < this.#quietUntil || (whole && !this.#started);
++    const settled = (whole && this.#options.instant === true) || this.#still || !this.#seen || performance.now() < this.#quietUntil || (whole && !this.#started);
+     if (whole) this.#started = true;
+     const before = new Map([...this.#ledger.places].map(([id, place]) => [id, place.state]));
+     const changed = this.#ledger.apply(messages, settled);
+@@ -286,6 +288,13 @@ export class Town {
+     this.#calm();
+   };
+ 
++  /** Zoom by a factor, or reset pan and zoom with no argument. @param {number} [factor] */
++  zoom = (factor) => {
++    if (factor === undefined) this.#viewer.focus(null);
++    else this.#viewer.zoom(factor);
++    this.#stir();
++  };
++
+   /** Goes to a place and unfolds its details, or steps back with null. @param {string | null} id */
+   focus = (id) => {
+     if (id === null) this.details(false);
+@@ -483,7 +492,8 @@ export class Town {
+     this.#above = still ? above : clamp(this.#above + Math.sign(above - this.#above) * (dt / CLIMB));
+     director.tick(dt, this.#now, still);
+     figures.update();
+-    this.#viewer.fit(this.#layout.used, stage.aspect, smooth(this.#above));
++    const inset = (this.#options.padding ?? 0) / Math.max(1, stage.view.height);
++    this.#viewer.fit(this.#layout.used, stage.aspect, smooth(this.#above), 1 / Math.max(0.65, 1 - 2 * inset));
+     this.#viewer.aside = this.#details.open ? this.#details.element.offsetWidth / Math.max(1, stage.view.width) : 0;
+     stage.aim(this.#viewer.tick(dt, this.#now, still));
+     if (!draw || this.#picture || !stage.view.width) return;
+@@ -642,6 +652,7 @@ export class Town {
+     const pixel = this.#world.look.pixel;
+     this.#sharpness = devicePixelRatio;
+     this.#scene.stage.renderer.domElement.style.imageRendering = pixel ? 'pixelated' : '';
++    if (this.#options.padding) this.#viewer.arrive();
+     this.#scene.stage.resize(clientWidth, clientHeight, pixel ? 1 / pixel : this.#ratio);
+     this.#stir();
+   }
+diff --git a/src/viewer.js b/src/viewer.js
+index d8a9eac62a6478d93f43c805a96d514ec5a1013b..db210666e3e1e26900df42b413b9b90f3a4bc415 100644
+--- a/src/viewer.js
++++ b/src/viewer.js
+@@ -44,7 +44,7 @@ export class Viewer {
+   }
+ 
+   /** Stands where the whole town can be seen. @param {Cell[]} cells @param {number} aspect @param {number} above how far to climb, from 0 to 1 */
+-  fit(cells, aspect, above) {
++  fit(cells, aspect, above, margin = 1) {
+     this.#aspect = aspect;
+     // While they climb, the rest of the view has to keep up.
+     if (above !== this.#above) this.#hand.idle = 0;
+@@ -56,7 +56,7 @@ export class Viewer {
+     this.#fit = {
+       across: (left + right) / 2,
+       near: (far + near) / 2 - tall / deep / 2,
+-      size: Math.max(12.5, ((near - far) * deep + tall) / 2 + 0.6, (right - left) / 2 / aspect + 0.6),
++      size: margin * Math.max(12.5, ((near - far) * deep + tall) / 2 + 0.6, (right - left) / 2 / aspect + 0.6),
+     };
+     if (!this.#started) Object.assign(this.#now, this.#fit);
+     this.#started = true;

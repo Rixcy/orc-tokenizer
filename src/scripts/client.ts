@@ -13,7 +13,7 @@ const list = $("token-list");
 const more = $<HTMLButtonElement>("show-more");
 const status = $("status");
 const formatter = new Intl.NumberFormat(navigator.languages);
-const compact = matchMedia("(max-width: 1000px), (max-height: 560px)");
+const compact = matchMedia("(max-width: 1000px), (max-height: 490px)");
 const batch = 200;
 let tokenizer: Awaited<ReturnType<typeof loadTokenizer>> | undefined;
 let town: ReturnType<typeof mountTown> | undefined;
@@ -33,7 +33,8 @@ themePicker.onchange = () => theme.setMode(themePicker.value as ThemeMode);
 const guide = $<HTMLDialogElement>("guide");
 $("help").onclick = () => guide.showModal();
 guide.onclick = event => {
-  if (event.target === guide && !guide.matches(":hover")) guide.close();
+  const bounds = guide.getBoundingClientRect();
+  if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) guide.close();
 };
 
 function appendTokens() {
@@ -45,7 +46,7 @@ function appendTokens() {
     button.className = "token swatch color-" + token.color;
     button.dataset.index = String(token.index);
     button.ariaPressed = String(selected === token.index);
-    button.ariaLabel = `Token ${token.index + 1}: ${token.display}, ID ${token.id}, ${token.bytes.length} bytes`;
+    button.ariaLabel = `Token ${token.index + 1}: ${token.display}, ID ${token.id}, ${token.bytes.length} ${token.bytes.length === 1 ? "byte" : "bytes"}`;
     const value = document.createElement("bdi");
     value.textContent = showIds ? String(token.id) : token.display;
     const bytes = document.createElement("span");
