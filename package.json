@@ -11,7 +11,8 @@
   "dependencies": {
     "@dqbd/tiktoken": "^1.0.22",
     "@orc-tools/orc-design-system": "2.0.1",
-    "astro": "^7.1.3"
+    "astro": "^7.1.3",
+    "townlet": "github:Rixcy/townlet#b86fc2511c319271a596b872fcc72cabfc17f102"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.9",

@@ -1,164 +1,235 @@
-import { createThemeController } from "@orc-tools/orc-design-system/controller";
-import { defineOrcElements } from "@orc-tools/orc-design-system/define";
-import tokens from "@orc-tools/orc-design-system/tokens.json";
-import { MODEL_PRESETS, tokenizePrompt, type PresetId } from "../lib/tokenizer";
-import { byteHex, promptMetrics, shapeTokenResult, type DisplayToken } from "../lib/view-data";
+import { createThemeController, type ThemeMode } from "@orc-tools/orc-design-system/controller";
+import { MODEL_PRESETS, loadTokenizer } from "../lib/tokenizer";
+import { byteHex, displayToken, promptMetrics, shapeTokenResult, type RawToken } from "../lib/view-data";
+import { islandPage } from "../lib/islands";
+import type { mountTown } from "./town";
 
-defineOrcElements();
-createThemeController({
-  document,
-  themeColor: {
-    light: tokens.day.bg,
-    dark: tokens.night.bg,
-  },
-});
-
-const $ = <T extends Element>(selector: string) => document.querySelector<T>(selector)!;
-const prompt = $("#prompt") as HTMLTextAreaElement;
-const loading = $("#loading") as HTMLElement;
-const error = $("#error") as HTMLElement;
-const empty = $("#empty-state") as HTMLElement;
-const results = $("#results") as HTMLElement;
-const list = $("#token-list") as HTMLOListElement;
-const showMore = $("#show-more") as HTMLButtonElement;
-const status = $("#status") as HTMLElement;
-const sample = prompt.value;
+const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+const prompt = $<HTMLTextAreaElement>("prompt");
+const sample = prompt.defaultValue;
+const model = $<HTMLSelectElement>("model");
+const scene = document.querySelector<HTMLElement>(".scene")!;
+const list = $("token-list");
+const more = $<HTMLButtonElement>("show-more");
+const status = $("status");
 const formatter = new Intl.NumberFormat(navigator.languages);
-let preset: PresetId = "o200k";
-let tokenLimit = 200;
-let allTokens: Array<{ id: number; bytes: Uint8Array }> = [];
-let requestId = 0;
-let timer = 0;
-let selectedTokenIndex: number | null = null;
+const compact = matchMedia("(max-width: 1000px), (max-height: 560px)");
+const batch = 200;
+let tokenizer: Awaited<ReturnType<typeof loadTokenizer>> | undefined;
+let town: ReturnType<typeof mountTown> | undefined;
+let tokens: RawToken[] = [];
+let selected: number | null = null;
+let showIds = false;
+let start = 0;
 
-function setText(selector: string, value: string) {
-  $(selector).textContent = value;
-}
+const theme = createThemeController({ document, themeColor: { light: "#ffffff", dark: "#152129" } });
+const themePicker = $<HTMLSelectElement>("theme");
+theme.subscribe((mode, resolved) => {
+  themePicker.value = mode;
+  town?.setTheme(resolved === "dark");
+});
+themePicker.onchange = () => theme.setMode(themePicker.value as ThemeMode);
 
-function resizePrompt() {
-  prompt.style.height = "auto";
-  const styles = getComputedStyle(prompt);
-  const maxHeight = Number.parseFloat(styles.maxHeight);
-  const borderHeight = Number.parseFloat(styles.borderTopWidth) + Number.parseFloat(styles.borderBottomWidth);
-  const contentHeight = prompt.scrollHeight + borderHeight;
-  prompt.style.height = `${Math.min(contentHeight, maxHeight)}px`;
-  prompt.style.overflowY = contentHeight > maxHeight ? "auto" : "hidden";
-}
+const guide = $<HTMLDialogElement>("guide");
+$("help").onclick = () => guide.showModal();
+guide.onclick = event => {
+  if (event.target === guide && !guide.matches(":hover")) guide.close();
+};
 
-function renderDetail(token?: DisplayToken) {
-  const placeholder = $(".detail-placeholder") as HTMLElement;
-  const content = $(".detail-content") as HTMLElement;
-  placeholder.hidden = Boolean(token);
-  content.hidden = !token;
-  if (!token) return;
-  setText("#detail-text", token.display);
-  setText("#detail-index", formatter.format(token.index + 1));
-  setText("#detail-id", formatter.format(token.id));
-  const byteCount = token.bytes.length;
-  setText("#detail-byte-count", `${formatter.format(byteCount)} ${byteCount === 1 ? "byte" : "bytes"}`);
-  setText("#detail-bytes", byteHex(token.bytes) || "empty");
-}
-
-function renderTokens() {
-  const result = shapeTokenResult(allTokens, tokenLimit);
-  list.replaceChildren(...result.visible.map((token) => {
+function appendTokens() {
+  const offset = list.childElementCount;
+  const { visible, remaining } = shapeTokenResult(tokens, batch, offset);
+  for (const token of visible) {
     const item = document.createElement("li");
     const button = document.createElement("button");
-    button.type = "button";
-    button.className = `token token-${token.color}`;
-    button.setAttribute("aria-pressed", String(token.index === selectedTokenIndex));
-    const byteCount = token.bytes.length;
-    button.setAttribute("aria-label", `Token ${token.index + 1}: ${token.display}, ${formatter.format(byteCount)} ${byteCount === 1 ? "byte" : "bytes"}`);
-    const value = document.createElement("span");
-    value.className = "token-value";
-    value.textContent = token.display;
+    button.className = "token swatch color-" + token.color;
+    button.dataset.index = String(token.index);
+    button.ariaPressed = String(selected === token.index);
+    button.ariaLabel = `Token ${token.index + 1}: ${token.display}, ID ${token.id}, ${token.bytes.length} bytes`;
+    const value = document.createElement("bdi");
+    value.textContent = showIds ? String(token.id) : token.display;
     const bytes = document.createElement("span");
-    bytes.className = "token-bytes";
-    bytes.textContent = `${formatter.format(byteCount)}B`;
+    bytes.textContent = token.bytes.length + "B";
     button.append(value, bytes);
-    button.addEventListener("click", () => {
-      list.querySelectorAll("button[aria-pressed]").forEach((node) => node.setAttribute("aria-pressed", "false"));
-      button.setAttribute("aria-pressed", "true");
-      selectedTokenIndex = token.index;
-      renderDetail(token);
-    });
     item.append(button);
-    return item;
-  }));
-  showMore.hidden = result.remaining === 0;
-  showMore.textContent = result.remaining > 200
-    ? "Show 200 More Tokens"
-    : `Show ${formatter.format(result.remaining)} More ${result.remaining === 1 ? "Token" : "Tokens"}`;
+    list.append(item);
+  }
+  more.hidden = !remaining;
+  more.textContent = `Show ${Math.min(batch, remaining)} more`;
 }
 
-async function update(announce = false) {
-  const thisRequest = ++requestId;
-  loading.hidden = false;
-  error.hidden = true;
-  results.hidden = true;
-  results.setAttribute("aria-busy", "true");
-  const currentPrompt = prompt.value;
+more.onclick = () => {
+  const first = list.childElementCount;
+  appendTokens();
+  list.children[first]?.querySelector("button")?.focus();
+};
+for (const format of ["text", "ids"]) {
+  $("as-" + format).onclick = () => {
+    showIds = format === "ids";
+    $("as-text").ariaPressed = String(!showIds);
+    $("as-ids").ariaPressed = String(showIds);
+    list.querySelectorAll("bdi").forEach((el, i) => {
+      el.textContent = showIds ? String(tokens[i].id) : displayToken(tokens[i], i).display;
+    });
+  };
+}
+
+function pageSize() {
+  return compact.matches ? 6 : 12;
+}
+
+function markSelection() {
+  document.querySelectorAll<HTMLElement>(".swatch[data-index]").forEach((el) => {
+    el.ariaPressed = String(selected === Number(el.dataset.index));
+  });
+}
+
+function renderTown(index: number) {
+  if (!town) return;
+  const { start: first, visible, remaining } = islandPage(tokens, index, pageSize());
+  start = first;
+  town.render(visible);
+  $("pages").hidden = tokens.length <= pageSize();
+  $<HTMLButtonElement>("previous").disabled = !first;
+  $<HTMLButtonElement>("next").disabled = !remaining;
+  $("range").textContent = `${formatter.format(first + 1)}–${formatter.format(first + visible.length)} of ${formatter.format(tokens.length)}`;
+  markSelection();
+}
+
+function select(index: number | null) {
+  selected = index === selected ? null : index;
+  $("detail").hidden = selected === null;
+  document.querySelector<HTMLElement>(".hint")!.hidden = selected !== null;
+  if (selected !== null) {
+    const token = displayToken(tokens[selected], selected);
+    if (selected < start || selected >= start + pageSize()) renderTown(selected);
+    while (list.childElementCount <= selected) appendTokens();
+    const item = list.children[selected];
+    const container = list.parentElement!;
+    const bounds = item.getBoundingClientRect();
+    const scroller = container.getBoundingClientRect();
+    if (bounds.bottom > scroller.bottom || bounds.top < scroller.top) {
+      container.scrollTop += bounds.top - scroller.top - 5;
+    }
+    $("detail-text").textContent = token.display;
+    $("detail-text").className = "swatch color-" + token.color;
+    $("detail-index").textContent = "#" + (selected + 1);
+    $("detail-id").textContent = String(token.id);
+    $("detail-bytes-label").textContent = `Bytes (${token.bytes.length})`;
+    $("detail-bytes").textContent = byteHex(token.bytes);
+    status.textContent = `Token ${selected + 1}, ID ${token.id}, bytes ${byteHex(token.bytes)}`;
+  }
+  markSelection();
+}
+
+$("dismiss").onclick = () => select(null);
+list.onclick = event => {
+  const button = (event.target as Element).closest("button");
+  if (button) select(Number(button.dataset.index));
+};
+function pageBy(step: number) {
+  select(null);
+  renderTown(start + step * pageSize());
+}
+$("previous").onclick = () => pageBy(-1);
+$("next").onclick = () => pageBy(1);
+compact.onchange = () => renderTown(selected ?? start);
+
+for (const eventName of ["pointerover", "pointerout", "focusin", "focusout"]) {
+  document.addEventListener(eventName, event => {
+    const button = (event.target as Element).closest<HTMLElement>("[data-index]");
+    if (!button) return;
+    const active = eventName === "pointerover" || eventName === "focusin";
+    document.querySelectorAll(`[data-index="${button.dataset.index}"]`).forEach(node => node.classList.toggle("over", active));
+  });
+}
+
+let copyReset = 0;
+const copy = $("copy");
+function copyStatus(label: string) {
+  copy.querySelector("span")!.textContent = label;
+  copy.classList.toggle("copied", label === "Copied");
+}
+copy.onclick = async () => {
   try {
-    const encoded = await tokenizePrompt(preset, currentPrompt);
-    if (thisRequest !== requestId) {
-      encoded.free();
-      return;
-    }
-    allTokens = encoded.ids.map((id, index) => ({ id, bytes: encoded.bytes[index] }));
-    encoded.free();
-    const metrics = promptMetrics(currentPrompt, allTokens.length);
-    setText("#metric-tokens", formatter.format(metrics.tokens));
-    setText("#metric-chars", formatter.format(metrics.characters));
-    setText("#metric-bytes", formatter.format(metrics.bytes));
-    setText("#metric-ratio", metrics.charactersPerToken === null ? "—" : metrics.charactersPerToken.toLocaleString(navigator.languages, { maximumFractionDigits: 2 }));
-    empty.hidden = currentPrompt.length !== 0;
-    list.hidden = currentPrompt.length === 0;
-    tokenLimit = 200;
-    selectedTokenIndex = null;
-    renderDetail();
-    renderTokens();
-    setText("#encoding-badge", MODEL_PRESETS.find((item) => item.id === preset)!.encoding);
-    results.hidden = false;
-    if (announce) status.textContent = `${formatter.format(allTokens.length)} tokens using ${MODEL_PRESETS.find((item) => item.id === preset)!.encoding}`;
-  } catch (cause) {
-    console.error(cause);
-    if (thisRequest === requestId) {
-      error.hidden = false;
-    }
-  } finally {
-    if (thisRequest === requestId) {
-      loading.hidden = true;
-      results.removeAttribute("aria-busy");
-    }
+    await navigator.clipboard.writeText(JSON.stringify(tokens.map(token => token.id)));
+    copyStatus("Copied");
+    status.textContent = "Copied all token IDs";
+  } catch {
+    copyStatus("Copy failed");
+    status.textContent = "Clipboard access unavailable";
+  }
+  window.clearTimeout(copyReset);
+  copyReset = window.setTimeout(() => copyStatus("Copy IDs"), 1800);
+};
+
+function update() {
+  $("clear").hidden = !prompt.value;
+  tokens = tokenizer?.encode(prompt.value) ?? [];
+  const metrics = promptMetrics(prompt.value, tokens.length);
+  $("metric-tokens").textContent = tokenizer ? formatter.format(metrics.tokens) : "—";
+  $("metric-chars").textContent = formatter.format(metrics.characters);
+  $("metric-bytes").textContent = formatter.format(metrics.bytes);
+  $("metric-ratio").textContent = metrics.charactersPerToken?.toLocaleString(navigator.languages, { maximumFractionDigits: 2 }) ?? "—";
+  $("empty").hidden = !tokenizer || !!tokens.length;
+  document.querySelector<HTMLElement>(".list-actions")!.hidden = !tokens.length;
+  $("inspector").hidden = !tokens.length;
+  copyStatus("Copy IDs");
+  list.replaceChildren();
+  select(null);
+  appendTokens();
+  renderTown(0);
+  if (tokenizer) status.textContent = `${formatter.format(tokens.length)} tokens using ${$("encoding").textContent}`;
+}
+
+let request = 0;
+async function changeModel() {
+  const preset = MODEL_PRESETS[model.selectedIndex];
+  const current = ++request;
+  $("model-name").textContent = preset.label;
+  $("encoding").textContent = preset.encoding;
+  $("error").hidden = true;
+  $("loading").hidden = false;
+  tokenizer?.free();
+  tokenizer = undefined;
+  update();
+  try {
+    const loaded = await loadTokenizer(preset.id);
+    if (current !== request) return loaded.free();
+    tokenizer = loaded;
+  } catch {
+    if (current === request) $("error").hidden = false;
+  }
+  if (current === request) {
+    $("loading").hidden = true;
+    update();
   }
 }
 
-prompt.addEventListener("input", () => {
-  resizePrompt();
+let timer = 0;
+prompt.oninput = () => {
   window.clearTimeout(timer);
-  timer = window.setTimeout(() => void update(false), 160);
-});
-window.addEventListener("resize", resizePrompt);
+  timer = window.setTimeout(update, 100);
+};
+function replacePrompt(text: string) {
+  window.clearTimeout(timer);
+  prompt.value = text;
+  prompt.focus({ preventScroll: true });
+  update();
+}
 
-document.querySelectorAll<HTMLInputElement>('input[name="model"]').forEach((input) => {
-  input.addEventListener("change", () => {
-    preset = input.value as PresetId;
-    void update(true);
-  });
-});
+$("sample-btn").onclick = () => replacePrompt(sample);
+$("clear").onclick = () => replacePrompt("");
+model.onchange = changeModel;
+$("retry-btn").onclick = changeModel;
+void changeModel();
 
-$("#sample-btn").addEventListener("click", () => {
-  prompt.value = sample;
-  resizePrompt();
-  prompt.focus();
-  void update(true);
+void import("./town").then(({ mountTown }) => {
+  town = mountTown(select);
+  renderTown(0);
+}).catch(() => {
+  scene.hidden = true;
+  document.querySelector(".hint p")!.textContent = "The 3D map is unavailable. Select a token to inspect its ID and UTF-8 bytes.";
+}).finally(() => {
+  scene.ariaBusy = "false";
 });
-$("#retry-btn").addEventListener("click", () => void update(true));
-showMore.addEventListener("click", () => {
-  tokenLimit += 200;
-  renderTokens();
-  status.textContent = `Showing ${formatter.format(Math.min(tokenLimit, allTokens.length))} of ${formatter.format(allTokens.length)} tokens`;
-});
-
-resizePrompt();
-void update(false);

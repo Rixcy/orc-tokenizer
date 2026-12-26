@@ -1,9 +1,10 @@
 ---
 import "../styles/global.css";
-import tokens from "@orc-tools/orc-design-system/tokens.json";
+import Icon from "../components/Icon.astro";
 import { MODEL_PRESETS } from "../lib/tokenizer";
 
-const sample = `You are an expert editor. Rewrite this launch note so it is clear, warm, and under 80 words:\n\n“Today we're shipping something new ✨”`;
+const sample = "A tiny village by the sea, one token at a time.";
+const worlds = { cove: "Cove", mesa: "Mesa", circuit: "Circuit" };
 ---
 
 <!doctype html>
@@ -11,130 +12,147 @@ const sample = `You are an expert editor. Rewrite this launch note so it is clea
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content={tokens.day.bg} />
-    <meta name="description" content="See exactly how GPT tokenizers split prompt text, locally in your browser." />
-    <title>Orc Tokenizer — See How Prompts Become Tokens</title>
-    <script is:inline define:vars={{ dayBackground: tokens.day.bg, nightBackground: tokens.night.bg }}>
-      (() => {
-        let savedTheme = null;
-        try { savedTheme = localStorage.getItem("orcTheme"); } catch {}
-        if (savedTheme === "light" || savedTheme === "dark") document.documentElement.dataset.theme = savedTheme;
-        const dark = savedTheme === "dark" || (savedTheme !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
-        document.querySelector('meta[name="theme-color"]').content = dark ? nightBackground : dayBackground;
-      })();
+    <meta name="theme-color" content="#ffffff" />
+    <meta name="description" content="See how GPT tokenizers split a prompt into tokens. Explore each token as an island in a living town, right in your browser." />
+    <title>Orc tokenizer — Explore your prompt in 3D</title>
+    <script is:inline>
+      try {
+        const theme = localStorage.getItem("orcTheme");
+        if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme;
+      } catch {}
     </script>
-    <link rel="icon" type="image/svg+xml" href="/orc.svg" />
-    <link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="/fonts/jetbrains-mono-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="icon" type="image/svg+xml" href="/island.svg" />
   </head>
   <body>
-    <a class="skip-link" href="#main">Skip to Tokenizer</a>
-    <orc-navbar>
-      <a class="navbar-brand" slot="brand" href="/" aria-label="Orc Tokenizer home" translate="no">
-        <orc-logomark product="tokenizer" size="sm"></orc-logomark>
-      </a>
-      <orc-chip slot="actions" variant="green" dot>Runs locally</orc-chip>
-      <orc-theme-toggle slot="actions" label="Theme"></orc-theme-toggle>
-    </orc-navbar>
+    <a class="skip-link" href="#prompt">Skip to prompt</a>
+    <header class="app-bar">
+      <h1 translate="no"><img src="/island.svg" width="40" height="40" alt="" />Orc tokenizer</h1>
+      <div class="actions">
+        <span class="local">Runs locally</span>
+        <button id="help" class="subtle" aria-label="How it works"><Icon name="help" size={19} /><span>How it works</span></button>
+        <label class="theme picker" title="Theme">
+          <Icon name="sun" size={20} /><Icon name="moon" size={20} /><Icon name="down" size={14} />
+          <select id="theme" aria-label="Theme">
+            <option value="system">System</option>
+            <option value="light">Light</option>
+            <option value="dark">Dark</option>
+          </select>
+        </label>
+      </div>
+    </header>
 
-    <main id="main">
-      <section class="hero" aria-labelledby="page-title">
-        <p class="eyebrow">Prompt anatomy, decoded</p>
-        <h1 id="page-title">See What Your Prompt Is <span>Really</span> Made Of.</h1>
-        <p class="lede">Watch text turn into the exact raw-text tokens used by different GPT model families. Your prompt never leaves this browser.</p>
-      </section>
-
-      <section class="workspace" aria-labelledby="workspace-title">
-        <div class="workspace-bar">
-          <div>
-            <p class="section-number">01 / Input</p>
-            <h2 id="workspace-title">Your Prompt</h2>
+    <main>
+      <section class="workspace" aria-label="Prompt tokenizer">
+        <div class="editor">
+          <div class="row">
+            <h2><label for="prompt">Your prompt</label></h2>
+            <button id="sample-btn" class="subtle" title="Restore sample prompt"><Icon name="reset" size={15} />Reset</button>
           </div>
-          <button id="sample-btn" class="text-button" type="button">Reset Sample</button>
-        </div>
-
-        <label class="sr-only" for="prompt">Prompt text</label>
-        <textarea id="prompt" name="prompt" rows="4" autocomplete="off" spellcheck="true" aria-describedby="prompt-help">{sample}</textarea>
-        <p id="prompt-help" class="field-help">Paste or write any prompt. Encoding happens on this device.</p>
-
-        <fieldset class="model-picker">
-          <legend><span class="section-number">02 / Model</span><span>Choose a tokenizer</span></legend>
-          <p class="field-help picker-help">Every model family ships its own vocabulary, so the same prompt splits differently — and costs a different number of tokens — depending on which one encodes it.</p>
-          <div class="model-options">
-            {MODEL_PRESETS.map((preset, index) => (
-              <label class="model-option">
-                <input type="radio" name="model" value={preset.id} checked={index === 0} />
-                <span class="model-copy">
-                  <strong>{preset.label}</strong>
-                  <small translate="no">{preset.encoding}</small>
-                  <span class="model-note">{preset.note}</span>
-                </span>
-              </label>
-            ))}
+          <div class="text-field">
+            <textarea id="prompt" name="prompt" rows="4" autocomplete="off" spellcheck="false" placeholder="Type or paste a prompt…" aria-label="Your prompt">{sample}</textarea>
+            <button id="clear" class="icon-button" aria-label="Clear prompt" title="Clear prompt"><Icon name="trash" size={16} /></button>
           </div>
-        </fieldset>
-
-        <div id="loading" class="state-card" hidden>Loading tokenizer…</div>
-        <div id="error" class="state-card error-card" role="alert" hidden>
-          <strong>Tokenizer could not load.</strong>
-          <span>Check your connection for the first load, then try again.</span>
-          <button id="retry-btn" type="button">Try Again</button>
-        </div>
-
-        <section id="results" class="results" aria-labelledby="results-title">
-          <div class="workspace-bar results-heading">
-            <div>
-              <p class="section-number">03 / Breakdown</p>
-              <h2 id="results-title">Token Map</h2>
-            </div>
-            <span id="encoding-badge" class="encoding-badge" translate="no">o200k_base</span>
-          </div>
-
+          <label class="picker model">
+            <Icon name="layers" size={19} /><strong id="model-name">{MODEL_PRESETS[0].label}</strong>
+            <span id="encoding" translate="no">{MODEL_PRESETS[0].encoding}</span><Icon name="down" size={16} />
+            <select id="model" aria-label="Tokenizer model">
+              {MODEL_PRESETS.map(({ id, label, encoding }) => <option value={id}>{label} · {encoding}</option>)}
+            </select>
+          </label>
           <dl class="metrics" aria-label="Prompt metrics">
             <div><dt>Tokens</dt><dd id="metric-tokens">—</dd></div>
             <div><dt>Characters</dt><dd id="metric-chars">—</dd></div>
-            <div><dt>UTF-8 bytes</dt><dd id="metric-bytes">—</dd></div>
-            <div><dt>Chars / token</dt><dd id="metric-ratio">—</dd></div>
+            <div><dt>Bytes</dt><dd id="metric-bytes">—</dd></div>
+            <div><dt>Chars/token</dt><dd id="metric-ratio">—</dd></div>
           </dl>
+        </div>
 
-          <div id="empty-state" class="state-card" hidden>
-            <strong>Nothing to tokenize yet.</strong>
-            <span>Type or paste a prompt above to see its token boundaries.</span>
-          </div>
-          <ol id="token-list" class="token-list" aria-label="Token boundaries"></ol>
-          <button id="show-more" class="show-more" type="button" hidden>Show 200 More Tokens</button>
-
-          <aside id="token-detail" class="token-detail" aria-labelledby="detail-title">
-            <p class="detail-placeholder">Select a token to inspect its ID and bytes.</p>
-            <div class="detail-content" hidden>
-              <div><span id="detail-title">Selected token</span><strong id="detail-text"></strong></div>
-              <dl>
-                <div><dt>Index</dt><dd id="detail-index"></dd></div>
-                <div><dt>Token ID</dt><dd id="detail-id"></dd></div>
-                <div><dt>Bytes</dt><dd id="detail-byte-count"></dd></div>
-                <div><dt>Bytes (hex)</dt><dd id="detail-bytes"></dd></div>
-              </dl>
+        <section class="breakdown" aria-labelledby="breakdown-title">
+          <div class="row">
+            <h2 id="breakdown-title">Token breakdown</h2>
+            <div class="segments" role="group" aria-label="Show token values as">
+              <button id="as-text" aria-pressed="true">Text</button>
+              <button id="as-ids" aria-pressed="false">IDs</button>
             </div>
-          </aside>
+          </div>
+          <div id="loading" class="notice" role="status">Loading tokenizer…</div>
+          <div id="error" class="notice" role="alert" hidden>Couldn’t load the tokenizer. <button id="retry-btn">Try again</button></div>
+          <p id="empty" class="notice" hidden>Enter a prompt to build your town.</p>
+          <div class="tokens-scroll">
+            <ol id="token-list" aria-label="Token boundaries"></ol>
+            <button id="show-more" hidden></button>
+          </div>
+          <div class="list-actions" hidden>
+            <span><code>·</code> space <code>↵</code> line break</span>
+            <button class="subtle" id="copy"><Icon name="copy" size={15} /><Icon name="check" size={15} /><span>Copy IDs</span></button>
+          </div>
         </section>
+
+        <aside id="inspector" aria-label="Token details" hidden>
+          <div class="hint">
+            <Icon name="pointer" size={21} />
+            <p>Select a token or an island to see its ID and UTF-8 bytes.</p>
+          </div>
+          <div id="detail" hidden>
+            <div class="row">
+              <h3>Token <span id="detail-index"></span></h3>
+              <button id="dismiss" class="icon-button" aria-label="Close token details"><Icon name="close" size={16} /></button>
+            </div>
+            <bdi id="detail-text" class="swatch"></bdi>
+            <dl>
+              <div><dt>Token ID</dt><dd id="detail-id"></dd></div>
+              <div><dt id="detail-bytes-label">Bytes</dt><dd id="detail-bytes"></dd></div>
+            </dl>
+          </div>
+        </aside>
       </section>
 
-      <section class="explainer" aria-labelledby="explainer-title">
-        <p class="section-number">How to Read This</p>
-        <h2 id="explainer-title">Tokens Are Pieces, Not Words.</h2>
-        <div class="explainer-grid">
-          <p>Each band is 1 token. Spaces and line breaks appear as <code>·</code> and <code>↵</code>; byte fragments appear as <code>\xNN</code>. Color helps separate neighbors, while every band also carries its text and UTF-8 byte count. Select a band for its token ID.</p>
-          <p>This is the exact local encoding of the raw text only—not a billable request total. Messages, tools, images, system framing, and reasoning can add more tokens.</p>
-          <p>Claude and Gemini are intentionally absent because their exact production tokenizers are not available here for trustworthy local visualization. Orc does not present cross-provider guesses as facts.</p>
+      <section class="scene" aria-label="Token town" aria-busy="true">
+        <div id="town"></div>
+        <div class="preparing"><img src="/island.svg" width="66" height="66" alt="" />Building your town…</div>
+        <div class="map-tools">
+          <label class="picker world map-control">
+            <Icon name="mountains" size={20} /><span id="world-name">{worlds.cove}</span><Icon name="down" size={15} />
+            <select id="world" aria-label="Town landscape">
+              {Object.entries(worlds).map(([id, label]) => <option value={id}>{label}</option>)}
+            </select>
+          </label>
+          <div class="map-actions">
+            <div class="segments map-control" role="group" aria-label="Map view">
+              <button id="view-3d" aria-pressed="true"><Icon name="cube" />3D</button>
+              <button id="view-2d" aria-pressed="false"><Icon name="map" />2D</button>
+            </div>
+            <button id="motion" class="map-control" aria-label="Pause animation" title="Pause animation"><Icon name="pause" /><Icon name="play" /></button>
+            <button id="expand" class="map-control" aria-label="Expand town" title="Expand town"><Icon name="expand" /><Icon name="shrink" /></button>
+          </div>
         </div>
+        <div class="zoom map-control" role="group" aria-label="Map navigation">
+          <button id="zoom-in" aria-label="Zoom in" title="Zoom in"><Icon name="plus" size={20} /></button>
+          <button id="zoom-out" aria-label="Zoom out" title="Zoom out"><Icon name="minus" size={20} /></button>
+          <button id="center" aria-label="Recenter map" title="Recenter map"><Icon name="crosshair" size={20} /></button>
+        </div>
+        <div id="pages" class="map-control" hidden>
+          <button id="previous" aria-label="Previous islands"><Icon name="left" /></button>
+          <span id="range"></span>
+          <button id="next" aria-label="Next islands"><Icon name="right" /></button>
+        </div>
+        <a class="credit" href="https://github.com/Rixcy/townlet" target="_blank" rel="noopener noreferrer">Powered by <b>Townlet</b><Icon name="external" size={14} /></a>
       </section>
     </main>
 
-    <footer>
-      <span translate="no"><span class="brand-slash">/</span>orc tokenizer</span>
-      <span>Private by design. No prompt data is sent anywhere.</span>
-    </footer>
-    <p id="status" class="sr-only" aria-live="polite"></p>
+    <dialog id="guide" aria-labelledby="guide-title">
+      <form method="dialog" class="row">
+        <h2 id="guide-title">How it works</h2>
+        <button class="icon-button" aria-label="Close guide"><Icon name="close" size={22} /></button>
+      </form>
+      <p>Write a prompt and choose a model. Each token gets a building in <a href="https://github.com/Rixcy/townlet">Townlet</a>. More bytes make a larger building, up to five levels.</p>
+      <p>Select an island or a colored token to inspect its ID and bytes. A dot <code>·</code> marks a space, <code>↵</code> a line break and <code>⇥</code> a tab. <code>\xNN</code> shows bytes that only form a character when joined to another token.</p>
+      <p>Drag to pan and use the zoom controls to get closer. Longer prompts span several groups of islands. Counts always cover the entire prompt.</p>
+      <h3>Tokenizer families</h3>
+      <dl>{MODEL_PRESETS.map(({ label, note }) => <div><dt>{label}</dt><dd>{note}</dd></div>)}</dl>
+      <p>Tokenization runs in this browser. The app never stores or sends your prompt. The count covers raw text only. API requests can add message formatting, tools and other tokens.</p>
+    </dialog>
+    <p class="sr-only" id="status" role="status"></p>
     <script src="../scripts/client.ts"></script>
   </body>
 </html>

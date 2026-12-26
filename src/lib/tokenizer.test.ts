@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MODEL_PRESETS, tokenizePrompt } from "./tokenizer";
+import { MODEL_PRESETS, loadTokenizer } from "./tokenizer";
 import { displayBytes, promptMetrics, shapeTokenResult, tokenColorIndex } from "./view-data";
 
 describe("model presets", () => {
@@ -24,24 +24,24 @@ describe("exact local encoding", () => {
     ["cl100k", "hello", [15339]],
     ["r50k", "hello", [31373]],
   ] as const)("encodes a stable %s fixture", async (preset, text, expected) => {
-    const result = await tokenizePrompt(preset, text);
-    expect(result.ids).toEqual(expected);
-    result.free();
+    const tokenizer = await loadTokenizer(preset);
+    expect(tokenizer.encode(text).map(({ id }) => id)).toEqual(expected);
+    tokenizer.free();
   });
 
   it("keeps empty and whitespace prompts distinct", async () => {
-    const empty = await tokenizePrompt("o200k", "");
-    const spaces = await tokenizePrompt("o200k", "   ");
-    expect(empty.ids).toEqual([]);
-    expect(spaces.ids.length).toBeGreaterThan(0);
-    empty.free();
-    spaces.free();
+    const tokenizer = await loadTokenizer("o200k");
+    expect(tokenizer.encode("")).toEqual([]);
+    expect(tokenizer.encode("   ").length).toBeGreaterThan(0);
+    expect(tokenizer.encode("hello")[0].bytes).toEqual(new TextEncoder().encode("hello"));
+    tokenizer.free();
   });
 
   it("switches segmentation across presets", async () => {
-    const modern = await tokenizePrompt("o200k", "こんにちは 👋");
-    const legacy = await tokenizePrompt("r50k", "こんにちは 👋");
-    expect(modern.ids).not.toEqual(legacy.ids);
+    const modern = await loadTokenizer("o200k");
+    const legacy = await loadTokenizer("r50k");
+    const text = "こんにちは 👋";
+    expect(modern.encode(text).map(t => t.id)).not.toEqual(legacy.encode(text).map(t => t.id));
     modern.free();
     legacy.free();
   });

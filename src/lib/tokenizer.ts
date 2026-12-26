@@ -1,4 +1,4 @@
-import type { Tiktoken } from "@dqbd/tiktoken/lite";
+import type { RawToken } from "./view-data";
 
 export type PresetId = "o200k" | "cl100k" | "r50k";
 export type EncodingName = "o200k_base" | "cl100k_base" | "r50k_base";
@@ -13,19 +13,19 @@ export const MODEL_PRESETS: ReadonlyArray<{
     id: "o200k",
     label: "GPT-5 / 4o",
     encoding: "o200k_base",
-    note: "GPT-5, GPT-4.1, GPT-4o and the o-series reasoning models. ~200k vocabulary — the fewest tokens for most text.",
+    note: "GPT-5, GPT-4.1, GPT-4o and o-series reasoning models use o200k_base.",
   },
   {
     id: "cl100k",
     label: "GPT-4 / 3.5",
     encoding: "cl100k_base",
-    note: "GPT-4, GPT-4 Turbo, GPT-3.5 Turbo and the text-embedding models. ~100k vocabulary.",
+    note: "GPT-4, GPT-4 Turbo and GPT-3.5 Turbo use cl100k_base.",
   },
   {
     id: "r50k",
     label: "GPT-2",
     encoding: "r50k_base",
-    note: "GPT-2 and the original GPT-3 models. ~50k vocabulary — splits words and non-English text far more.",
+    note: "GPT-2 and the original GPT-3 models use r50k_base.",
   },
 ];
 
@@ -41,18 +41,21 @@ const encoderLoaders: Record<PresetId, () => Promise<{ default: EncoderData }>> 
   r50k: () => import("@dqbd/tiktoken/encoders/r50k_base"),
 };
 
-export async function tokenizePrompt(preset: PresetId, prompt: string) {
+export async function loadTokenizer(preset: PresetId) {
   const [{ Tiktoken }, encoderModule] = await Promise.all([
     import("@dqbd/tiktoken/lite"),
     encoderLoaders[preset](),
   ]);
   const data = encoderModule.default;
-  const encoder: Tiktoken = new Tiktoken(data.bpe_ranks, data.special_tokens, data.pat_str);
-  const ids = Array.from(encoder.encode_ordinary(prompt));
+  const encoder = new Tiktoken(data.bpe_ranks, data.special_tokens, data.pat_str);
 
   return {
-    ids,
-    bytes: ids.map((id) => encoder.decode_single_token_bytes(id)),
+    encode(prompt: string): RawToken[] {
+      return Array.from(encoder.encode_ordinary(prompt), (id) => ({
+        id,
+        bytes: encoder.decode_single_token_bytes(id),
+      }));
+    },
     free: () => encoder.free(),
   };
 }
