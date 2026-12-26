@@ -9,7 +9,7 @@ export interface DisplayToken extends RawToken {
   color: number;
 }
 
-const utf8 = new TextDecoder("utf-8", { fatal: true });
+const utf8 = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
 
 export function displayBytes(bytes: Uint8Array): string {
   try {
@@ -33,18 +33,17 @@ export function tokenColorIndex(index: number): number {
   return index % 6;
 }
 
-export function shapeTokenResult(tokens: RawToken[], limit = 200) {
-  const visible = tokens.slice(0, limit).map((token, index): DisplayToken => ({
-    ...token,
-    index,
-    display: displayBytes(token.bytes),
-    color: tokenColorIndex(index),
-  }));
+export function displayToken(token: RawToken, index: number): DisplayToken {
+  return { ...token, index, display: displayBytes(token.bytes), color: tokenColorIndex(index) };
+}
+
+export function shapeTokenResult(tokens: RawToken[], limit = 200, start = 0) {
+  const visible = tokens.slice(start, start + limit).map((token, offset) => displayToken(token, start + offset));
 
   return {
     visible,
     total: tokens.length,
-    remaining: Math.max(0, tokens.length - visible.length),
+    remaining: Math.max(0, tokens.length - start - visible.length),
   };
 }
 
