@@ -22,6 +22,6 @@
     "vitest": "^4.1.10"
   },
   "patchedDependencies": {
-    "townlet@github:Rixcy/townlet#b86fc25": "patches/townlet@github%3ARixcy%2Ftownlet#b86fc25.patch"
+    "townlet@github:Rixcy/townlet#b86fc25": "patches/townlet-camera.patch"
   }
 }

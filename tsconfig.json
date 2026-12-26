@@ -1,6 +1,4 @@
 {
   "extends": "astro/tsconfigs/strict",
-  "compilerOptions": {
-    "paths": { "townlet": ["./node_modules/townlet/src/index.js"] }
-  }
+  "include": [".astro/types.d.ts", "**/*", "node_modules/townlet/src/**/*.js"]
 }

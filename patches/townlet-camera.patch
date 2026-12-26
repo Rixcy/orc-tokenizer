@@ -2,8 +2,7 @@ diff --git a/src/town.js b/src/town.js
 index 8c933cd244e2b131d16e066d1e78707021f1253e..e14b87f5fc4a94d21b6f5720bbcedeb8e82651e2 100644
 --- a/src/town.js
 +++ b/src/town.js
-@@ -23,6 +23,8 @@ import { cove } from './worlds/cove.js';
- 
+@@ -24,5 +24,7 @@ import { cove } from './worlds/cove.js';
  /**
   * @typedef {object} TownOptions
 + * @property {number} [padding] space in pixels for controls above and below the town
@@ -20,10 +19,7 @@ index 8c933cd244e2b131d16e066d1e78707021f1253e..e14b87f5fc4a94d21b6f5720bbcedeb8
      if (whole) this.#started = true;
      const before = new Map([...this.#ledger.places].map(([id, place]) => [id, place.state]));
      const changed = this.#ledger.apply(messages, settled);
-@@ -286,6 +288,13 @@ export class Town {
-     this.#calm();
-   };
- 
+@@ -289,3 +291,10 @@ export class Town {
 +  /** Zoom by a factor, or reset pan and zoom with no argument. @param {number} [factor] */
 +  zoom = (factor) => {
 +    if (factor === undefined) this.#viewer.focus(null);
@@ -56,9 +52,7 @@ diff --git a/src/viewer.js b/src/viewer.js
 index d8a9eac62a6478d93f43c805a96d514ec5a1013b..db210666e3e1e26900df42b413b9b90f3a4bc415 100644
 --- a/src/viewer.js
 +++ b/src/viewer.js
-@@ -44,7 +44,7 @@ export class Viewer {
-   }
- 
+@@ -46,5 +46,5 @@ export class Viewer {
    /** Stands where the whole town can be seen. @param {Cell[]} cells @param {number} aspect @param {number} above how far to climb, from 0 to 1 */
 -  fit(cells, aspect, above) {
 +  fit(cells, aspect, above, margin = 1) {
