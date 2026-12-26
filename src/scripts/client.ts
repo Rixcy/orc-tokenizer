@@ -1,26 +1,27 @@
 import { createThemeController, type ThemeMode } from "@orc-tools/orc-design-system/controller";
 import { MODEL_PRESETS, loadTokenizer } from "../lib/tokenizer";
-import { byteHex, displayToken, promptMetrics, shapeTokenResult, type RawToken } from "../lib/view-data";
-import { islandPage } from "../lib/islands";
+import { byteHex, displayToken, promptMetrics, type RawToken } from "../lib/view-data";
+import { tokenPage, tokenAtCaret } from "../lib/islands";
+import { byId as $ } from "./dom";
 import type { mountTown } from "./town";
 
-const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const prompt = $<HTMLTextAreaElement>("prompt");
 const sample = prompt.defaultValue;
 const model = $<HTMLSelectElement>("model");
 const scene = document.querySelector<HTMLElement>(".scene")!;
 const list = $("token-list");
-const more = $<HTMLButtonElement>("show-more");
+const tokenPages = document.querySelector<HTMLElement>(".token-pages")!;
 const status = $("status");
 const formatter = new Intl.NumberFormat(navigator.languages);
 const compact = matchMedia("(max-width: 1000px), (max-height: 490px)");
-const batch = 200;
+const batch = 192;
 let tokenizer: Awaited<ReturnType<typeof loadTokenizer>> | undefined;
 let town: ReturnType<typeof mountTown> | undefined;
 let tokens: RawToken[] = [];
 let selected: number | null = null;
 let showIds = false;
 let start = 0;
+let listStart = 0;
 
 const theme = createThemeController({ document, themeColor: { light: "#ffffff", dark: "#152129" } });
 const themePicker = $<HTMLSelectElement>("theme");
@@ -37,9 +38,15 @@ guide.onclick = event => {
   if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) guide.close();
 };
 
-function appendTokens() {
-  const offset = list.childElementCount;
-  const { visible, remaining } = shapeTokenResult(tokens, batch, offset);
+function pageRange(first: number, count: number) {
+  return `${formatter.format(first + 1)}–${formatter.format(first + count)} of ${formatter.format(tokens.length)}`;
+}
+
+function renderList(index: number) {
+  const { visible, remaining, start: first } = tokenPage(tokens, index, batch);
+  listStart = first;
+  list.replaceChildren();
+  list.parentElement!.scrollTop = 0;
   for (const token of visible) {
     const item = document.createElement("li");
     const button = document.createElement("button");
@@ -55,22 +62,20 @@ function appendTokens() {
     item.append(button);
     list.append(item);
   }
-  more.hidden = !remaining;
-  more.textContent = `Show ${Math.min(batch, remaining)} more`;
+  tokenPages.hidden = tokens.length <= batch;
+  $("token-range").textContent = pageRange(first, visible.length);
+  $<HTMLButtonElement>("earlier").disabled = !first;
+  $<HTMLButtonElement>("later").disabled = !remaining;
 }
 
-more.onclick = () => {
-  const first = list.childElementCount;
-  appendTokens();
-  list.children[first]?.querySelector("button")?.focus();
-};
 for (const format of ["text", "ids"]) {
   $("as-" + format).onclick = () => {
     showIds = format === "ids";
     $("as-text").ariaPressed = String(!showIds);
     $("as-ids").ariaPressed = String(showIds);
     list.querySelectorAll("bdi").forEach((el, i) => {
-      el.textContent = showIds ? String(tokens[i].id) : displayToken(tokens[i], i).display;
+      const index = listStart + i;
+      el.textContent = showIds ? String(tokens[index].id) : displayToken(tokens[index], index).display;
     });
   };
 }
@@ -86,14 +91,14 @@ function markSelection() {
 }
 
 function renderTown(index: number) {
-  if (!town) return;
-  const { start: first, visible, remaining } = islandPage(tokens, index, pageSize());
+  const { start: first, visible, remaining } = tokenPage(tokens, index, pageSize());
   start = first;
+  if (!town) return;
   town.render(visible);
   $("pages").hidden = tokens.length <= pageSize();
   $<HTMLButtonElement>("previous").disabled = !first;
   $<HTMLButtonElement>("next").disabled = !remaining;
-  $("range").textContent = `${formatter.format(first + 1)}–${formatter.format(first + visible.length)} of ${formatter.format(tokens.length)}`;
+  $("range").textContent = pageRange(first, visible.length);
   markSelection();
 }
 
@@ -104,8 +109,7 @@ function select(index: number | null) {
   if (selected !== null) {
     const token = displayToken(tokens[selected], selected);
     if (selected < start || selected >= start + pageSize()) renderTown(selected);
-    while (list.childElementCount <= selected) appendTokens();
-    const item = list.children[selected];
+    const item = list.children[selected - listStart];
     const container = list.parentElement!;
     const bounds = item.getBoundingClientRect();
     const scroller = container.getBoundingClientRect();
@@ -116,7 +120,7 @@ function select(index: number | null) {
     $("detail-text").className = "swatch color-" + token.color;
     $("detail-index").textContent = "#" + (selected + 1);
     $("detail-id").textContent = String(token.id);
-    $("detail-bytes-label").textContent = `Bytes (${token.bytes.length})`;
+    $("detail-bytes-label").textContent = `Hex bytes (${token.bytes.length})`;
     $("detail-bytes").textContent = byteHex(token.bytes);
     status.textContent = `Token ${selected + 1}, ID ${token.id}, bytes ${byteHex(token.bytes)}`;
   }
@@ -128,12 +132,16 @@ list.onclick = event => {
   const button = (event.target as Element).closest("button");
   if (button) select(Number(button.dataset.index));
 };
-function pageBy(step: number) {
+function goTo(index: number) {
   select(null);
-  renderTown(start + step * pageSize());
+  if (index < listStart || index >= listStart + batch) renderList(index);
+  renderTown(index);
+  status.textContent = "Showing tokens " + pageRange(start, Math.min(pageSize(), tokens.length - start));
 }
-$("previous").onclick = () => pageBy(-1);
-$("next").onclick = () => pageBy(1);
+$("previous").onclick = () => goTo(start - pageSize());
+$("next").onclick = () => goTo(start + pageSize());
+$("earlier").onclick = () => goTo(listStart - batch);
+$("later").onclick = () => goTo(listStart + batch);
 compact.onchange = () => renderTown(selected ?? start);
 
 for (const eventName of ["pointerover", "pointerout", "focusin", "focusout"]) {
@@ -164,10 +172,11 @@ copy.onclick = async () => {
   copyReset = window.setTimeout(() => copyStatus("Copy IDs"), 1800);
 };
 
-function update() {
+function update(followCaret = false) {
   $("clear").hidden = !prompt.value;
   tokens = tokenizer?.encode(prompt.value) ?? [];
   const metrics = promptMetrics(prompt.value, tokens.length);
+  document.querySelector(".metrics")!.toggleAttribute("data-long", metrics.bytes >= 10000);
   $("metric-tokens").textContent = tokenizer ? formatter.format(metrics.tokens) : "—";
   $("metric-chars").textContent = formatter.format(metrics.characters);
   $("metric-bytes").textContent = formatter.format(metrics.bytes);
@@ -176,10 +185,10 @@ function update() {
   document.querySelector<HTMLElement>(".list-actions")!.hidden = !tokens.length;
   $("inspector").hidden = !tokens.length;
   copyStatus("Copy IDs");
-  list.replaceChildren();
   select(null);
-  appendTokens();
-  renderTown(0);
+  const index = followCaret ? tokenAtCaret(tokens, prompt.value, prompt.selectionStart) : 0;
+  renderList(index);
+  renderTown(index);
   if (tokenizer) status.textContent = `${formatter.format(tokens.length)} tokens using ${$("encoding").textContent}`;
 }
 
@@ -210,7 +219,7 @@ async function changeModel() {
 let timer = 0;
 prompt.oninput = () => {
   window.clearTimeout(timer);
-  timer = window.setTimeout(update, 100);
+  timer = window.setTimeout(() => update(true), 100);
 };
 function replacePrompt(text: string) {
   window.clearTimeout(timer);
@@ -227,8 +236,9 @@ void changeModel();
 
 void import("./town").then(({ mountTown }) => {
   town = mountTown(select);
-  renderTown(0);
+  renderTown(start);
 }).catch(() => {
+  town = undefined;
   scene.hidden = true;
   document.querySelector(".hint p")!.textContent = "The 3D map is unavailable. Select a token to inspect its ID and UTF-8 bytes.";
 }).finally(() => {

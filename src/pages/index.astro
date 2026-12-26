@@ -3,7 +3,7 @@ import "../styles/global.css";
 import Icon from "../components/Icon.astro";
 import { MODEL_PRESETS } from "../lib/tokenizer";
 
-const sample = "A tiny village grows by the sea, token by token.";
+const sample = "Build a coastal village with colorful houses and a windmill.";
 const worlds = { cove: "Cove", mesa: "Mesa", circuit: "Circuit" };
 ---
 
@@ -80,8 +80,12 @@ const worlds = { cove: "Cove", mesa: "Mesa", circuit: "Circuit" };
           <p id="empty" class="notice" hidden>Enter a prompt to build your town.</p>
           <div class="tokens-scroll">
             <ol id="token-list" aria-label="Token boundaries"></ol>
-            <button id="show-more" hidden></button>
           </div>
+          <nav class="token-pages" aria-label="Token list pages" hidden>
+            <button id="earlier" aria-label="Previous tokens"><Icon name="left" /></button>
+            <span id="token-range"></span>
+            <button id="later" aria-label="Next tokens"><Icon name="right" /></button>
+          </nav>
           <div class="list-actions" hidden>
             <span><code>·</code> space <code>↵</code> line break</span>
             <button class="subtle" id="copy"><Icon name="copy" size={15} /><Icon name="check" size={15} /><span>Copy IDs</span></button>
@@ -101,7 +105,7 @@ const worlds = { cove: "Cove", mesa: "Mesa", circuit: "Circuit" };
             <bdi id="detail-text" class="swatch"></bdi>
             <dl>
               <div><dt>Token ID</dt><dd id="detail-id"></dd></div>
-              <div><dt id="detail-bytes-label">Bytes</dt><dd id="detail-bytes"></dd></div>
+              <div><dt id="detail-bytes-label">Hex bytes</dt><dd id="detail-bytes"></dd></div>
             </dl>
           </div>
         </aside>

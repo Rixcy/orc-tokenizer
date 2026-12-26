@@ -1,4 +1,5 @@
 import { circuit, cove, createTown, defineWorld, mesa } from "townlet";
+import { byId as $ } from "./dom";
 import { tokenPlace } from "../lib/islands";
 import type { DisplayToken } from "../lib/view-data";
 
@@ -31,7 +32,6 @@ const harbor = defineWorld({
   },
 });
 const worlds = { cove: harbor, mesa, circuit };
-const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 
 // Follow Townlet's examples/pins.js. Its projected slots move with the camera
 // while our buttons keep the same accessible names and colors as the list.
@@ -47,7 +47,7 @@ function pinLayer(host: HTMLElement) {
       opacity: 1; pointer-events: none; background: none; transition: none;
     }
     .labels .label > b, .labels .label > p, .labels .title { display: none; }
-    .labels .label:has(:focus-within) { z-index: 1; }
+    .labels .label:focus-within { z-index: 1; }
   `;
   root.append(style);
   return (pin: HTMLButtonElement, id: string) => {
